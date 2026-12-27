@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alfillion</title>
+<style>
+:root{--ink:#eef4ff;--muted:#93a2c1;--cyan:#7be0fb}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--ink);min-height:100vh;min-height:100dvh;
+ background:linear-gradient(180deg,#12436b 0%,#0a2344 35%,#060f26 70%,#02060f 100%);display:flex;justify-content:center;align-items:center;padding:24px;overflow-x:hidden}
+.bubble{position:fixed;bottom:-20px;border-radius:50%;border:1px solid rgba(123,224,251,.35);animation:rise linear infinite;pointer-events:none}
+@keyframes rise{to{transform:translateY(-110vh)}}
+main{width:100%;max-width:520px;text-align:center;position:relative;z-index:1}
+section{display:none}section.on{display:block;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+h1{font-size:clamp(2.4rem,11vw,4rem);letter-spacing:.06em;text-transform:uppercase;text-shadow:0 4px 0 #0b1b36,0 0 30px rgba(123,224,251,.4)}
+.sub{color:var(--muted);margin:16px 0 32px;line-height:1.6}
+button{font:inherit;font-weight:700;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;border:0;border-radius:12px;padding:16px 34px;background:var(--cyan);color:#04132a;box-shadow:0 5px 0 #2f8fab}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #2f8fab}
+#clock{font-size:2.6rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--cyan)}
+.bar{height:8px;background:rgba(147,162,193,.22);border-radius:8px;overflow:hidden;margin:8px 0 34px}
+#fill{height:100%;width:100%;background:var(--cyan)}
+.low #clock{color:#ec5f59}.low #fill{background:#ec5f59}
+h2{font-size:clamp(1.25rem,5.5vw,1.65rem);line-height:1.45;margin-bottom:28px}
+input{font:inherit;font-size:1.15rem;width:100%;text-align:center;padding:16px;border-radius:12px;border:2px solid #2c4470;background:rgba(3,10,26,.7);color:var(--ink);outline:0;margin-bottom:18px}
+input:focus{border-color:var(--cyan)}
+#msg{min-height:3em;margin-top:18px;color:#f8d377;line-height:1.5}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#score{font-size:clamp(6rem,34vw,11rem);font-weight:800;line-height:1;text-shadow:0 0 45px currentColor}
+#unit{letter-spacing:.35em;text-transform:uppercase;margin-top:12px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* dive scene */
+body{display:block;padding:0;height:100vh;height:100dvh;overflow:hidden}
+main{max-width:none;height:100%}
+section.on{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+.sky{position:fixed;inset:0 0 auto;height:12vh;background:linear-gradient(#030a1c,#16315c);border-bottom:4px solid #7be0fb;transition:opacity .5s}
+.boat{position:fixed;top:calc(12vh - 34px);left:12%;width:72px;shape-rendering:crispEdges;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(4px) rotate(2deg)}}
+.jelly{position:fixed;width:44px;shape-rendering:crispEdges;opacity:.5;animation:bob 5s ease-in-out infinite;pointer-events:none}
+#play.on{justify-content:flex-start;padding:calc(12vh + 14px) 20px 16px}
+#play .bar{width:100%;max-width:520px;margin:8px 0 26px;flex:none}
+#play h2{max-width:520px;margin:0}
+#form{width:100%;max-width:520px;display:flex;gap:10px;padding-bottom:env(safe-area-inset-bottom)}
+#form input{margin:0;min-width:0;flex:1;text-align:left}
+#form button{flex:none;padding:0 22px}
+#msg{margin:0 0 6px;min-height:1.6em;order:0}
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:5;display:none}
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<svg class="boat" viewBox="0 0 18 10" aria-hidden="true"><path fill="#eef4ff" d="M8 0h1v5H8zM9 1h2v1h1v1h1v1H9z"/><path fill="#f59a4a" d="M2 6h14v1h-1v1h-1v1H4V8H3V7H2z"/></svg>
+<svg class="jelly" style="left:4%;top:66%" viewBox="0 0 10 12" aria-hidden="true"><path fill="#987cf7" d="M3 0h4v1h2v2h1v3H0V3h1V1h2zM1 7h1v3H1zM4 7h1v5H4zM7 7h1v4H7z"/></svg>
+<svg class="jelly" style="right:7%;top:70%;animation-delay:-2s" viewBox="0 0 10 12" aria-hidden="true"><path fill="#7be0fb" d="M3 0h4v1h2v2h1v3H0V3h1V1h2zM2 7h1v4H2zM5 7h1v3H5zM8 7h1v5H8z"/></svg>
+<canvas id="scene" aria-hidden="true"></canvas>
+<main>
+ <section id="start">
+  <h1>Alfillion</h1>
+  <p class="sub">One question. One answer. Two minutes.<br>The rarer your answer, the deeper you score.</p>
+  <button id="go">Dive</button>
+ </section>
+ <section id="play">
+  <div id="clock" role="timer">2:00</div>
+  <div class="bar"><div id="fill"></div></div>
+  <h2>__QUESTION__</h2>
+  <p id="msg" style="margin-top:auto" aria-live="polite"></p>
+  <form id="form" autocomplete="off">
+   <input id="answer" aria-label="Your answer" placeholder="Type your answer" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40">
+   <button>Dive</button>
+  </form>
+ </section>
+ <section id="end">
+  <div id="score">0</div>
+  <div id="unit">points</div>
+ </section>
+</main>
+<script>
+const T=__TABLE__;
+const LIMIT=120000, KEY="alfillion-v3";
+const COL={0:"#5a6785",10:"#93a2c1",15:"#f59a4a",30:"#7be0fb",60:"#ec5f59",85:"#987cf7",100:"#f8d377"};
+const $=id=>document.getElementById(id);
+let mem={};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||mem}catch(e){return mem}};
+const save=v=>{mem=v;try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}};
+__HASH__
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const get=k=>{const h=hash(k);return Object.prototype.hasOwnProperty.call(T,h)?T[h]:undefined};
+// returns points, -1 if it could mean more than one person, undefined if unknown
+function judge(raw){
+  const s=norm(raw); if(!s) return;
+  let v=get(s); if(v===undefined) v=get(s.replace(/ /g,""));
+  if(v!==undefined) return v;
+  if(s.length<5) return;
+  const abc="abcdefghijklmnopqrstuvwxyz ", found=new Set();
+  const test=k=>{const r=get(k);if(r!==undefined)found.add(r)};
+  for(let i=0;i<=s.length;i++){
+    const a=s.slice(0,i), b=s.slice(i);
+    if(b){test(a+b.slice(1)); for(const c of abc) test(a+c+b.slice(1));}
+    for(const c of abc) test(a+c+b);
+    if(b.length>1) test(a+b[1]+b[0]+b.slice(2));
+  }
+  if(found.size===1) return [...found][0];
+  if(found.size>1) return -1;
+}
+let timer;
+// tier name, points (each point is 10 m down)
+const TIERS=[["Plankton",10],["Too smart",15],["Schooler",30],["Rare",60],["Deep cut",85],["One in a Krillion",100]];
+const SPR={
+ fish:["..xxxx...x","xxxxoxx.xx","xxxxxxxxxx",".xxxxxx.xx","..xxxx...x"],
+ jelly:["..xxxx..",".xxxxxx.","xxoxxoxx","xxxxxxxx",".x.x.x..",".x.x..x.","x..x..x."],
+ lamp:["....yy....","...x......","..xxxxx...",".xxoxxxx.x","xxxxxxxxxx","x.x.xxxx.x",".xxxxxx..."],
+ squid:["...xx...","..xxxx..",".xxxxxx.",".xoxxox.","..xxxx..",".x.xx.x.","x..xx..x","x.x..x.x"]};
+function sprite(c,rows,x,y,u,col,flip){
+  for(let j=0;j<rows.length;j++)for(let i=0;i<rows[j].length;i++){
+    const ch=rows[j][flip?rows[j].length-1-i:i]; if(ch===".")continue;
+    c.fillStyle=ch==="o"?"#04132a":ch==="y"?"#f8d377":col; c.fillRect(Math.round(x+i*u),Math.round(y+j*u),u,u);
+  }
+}
+function dive(points,word){
+  clearInterval(timer); save({done:true,points});
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches) return finish(points,false);
+  show(""); document.activeElement.blur();
+  const cv=$("scene"), c=cv.getContext("2d"), W=innerWidth, H=innerHeight, r=devicePixelRatio||1;
+  cv.width=W*r; cv.height=H*r; c.setTransform(r,0,0,r,0,0); cv.style.display="block";
+  const goal=points*10, PPM=H/330, T1=650, T2=1700+points*32, T3=1900, col=COL[points], rnd=Math.random;
+  const life=Array.from({length:26},(_,i)=>{const d=60+i*42+rnd()*30;
+    const kind=d<300?"fish":d<600?(i%2?"jelly":"fish"):d<850?(i%2?"squid":"jelly"):(i%2?"lamp":"squid");
+    return{d,kind,x:rnd(),v:(rnd()<.5?-1:1)*(12+rnd()*30),u:2+(rnd()*3|0),col:["#f59a4a","#7be0fb","#ec5f59","#987cf7"][i%4]}});
+  const snow=Array.from({length:90},()=>({x:rnd()*W,y:rnd()*H,s:1+(rnd()*2|0),p:.4+rnd()}));
+  let bubbles=[], sparks=[], landed=false, t0=performance.now(), last=t0;
+  const burst=(x,y,n,colour,speed,g)=>{for(let i=0;i<n;i++){const a=rnd()*6.283,v=speed*(.3+rnd());sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g,life:.6+rnd()*.8,col:colour})}};
+  let splashed=false;
+  function frame(now){
+    const t=now-t0, dt=Math.min(.05,(now-last)/1000); last=now;
+    const p=Math.max(0,Math.min(1,(t-T1)/T2)), ease=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2, depth=goal*ease;
+    const cam=depth*PPM, surf=H*.3-cam, mid=W/2;
+    // water darkens as you go down
+    const k=depth/1000, g=c.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,`rgb(${18-14*k},${70-60*k},${112-88*k})`); g.addColorStop(1,`rgb(${7-6*k},${22-19*k},${48-40*k})`);
+    c.fillStyle=g; c.fillRect(0,0,W,H);
+    // light rays near the surface
+    c.fillStyle=`rgba(180,235,255,${Math.max(0,.09-k*.3)})`;
+    for(let i=0;i<5;i++){const x=W*(i/4)+Math.sin(now/1400+i)*30;c.beginPath();c.moveTo(x,surf);c.lineTo(x+40,surf);c.lineTo(x-50,surf+H);c.lineTo(x-140,surf+H);c.fill()}
+    // sky, waves and boat
+    if(surf>-60){c.fillStyle="#0a1838";c.fillRect(0,0,W,surf);c.fillStyle="#7be0fb";
+      for(let x=0;x<W;x+=8)c.fillRect(x,surf+Math.round(Math.sin(x/28+now/300)*3),8,4);
+      sprite(c,["....x....","....xx...","....xxx..","....x....","yyyyyyyyy",".yyyyyyy."],mid-36,surf-46+Math.sin(now/300)*3,8,"#eef4ff")}
+    // drifting specks
+    c.fillStyle="rgba(190,225,255,.35)";
+    for(const q of snow){const y=((q.y-cam*q.p)%H+H)%H;if(y>surf)c.fillRect(q.x,y,q.s,q.s)}
+    c.globalAlpha=.75;
+    for(const f of life){const y=H*.45+(f.d*PPM-cam);if(y<-60||y>H+20)continue;
+      const x=((f.x*W+f.v*now/1000)%(W+80)+W+80)%(W+80)-40; sprite(c,SPR[f.kind],x,y+Math.sin(now/400+f.d)*5,f.u,f.col,f.v>0)}
+    c.globalAlpha=1;
+    // tier lines, lit once passed
+    c.font="700 12px ui-monospace,Menlo,Consolas,monospace"; c.textBaseline="bottom";
+    for(const [name,pts] of TIERS){const y=H*.45+46+(pts*10*PPM-cam);if(y<-20||y>H+20)continue;
+      const lit=depth>=pts*10-1; c.globalAlpha=lit?1:.4; c.fillStyle=COL[pts];
+      for(let x=0;x<W;x+=14)c.fillRect(x,y,8,lit?3:1);
+      c.textAlign="left";c.fillText(name.toUpperCase(),12,y-6);c.textAlign="right";c.fillText(pts*10+" m",W-12,y-6)}
+    c.globalAlpha=1;
+    // the answer
+    const fall=Math.min(1,t/T1), y=p>0?H*(.3+.15*Math.min(1,p*5)):H*.3-90*(1-fall*fall);
+    const x=mid+(landed?0:Math.sin(now/220)*7*Math.min(1,p*4));
+    if(!splashed&&fall===1){splashed=true;burst(mid,H*.3,34,"#bfefff",190,420)}
+    if(p>0&&p<1&&rnd()<.8)bubbles.push({x:x+(rnd()-.5)*90,y:y-10,s:2+rnd()*5,life:1});
+    c.strokeStyle="#bfefff";
+    bubbles=bubbles.filter(b=>(b.life-=dt)>0);
+    for(const b of bubbles){b.y-=(60+b.s*14)*dt;c.globalAlpha=b.life*.7;c.beginPath();c.arc(b.x+Math.sin(now/150+b.s)*3,b.y,b.s,0,6.283);c.stroke()}
+    c.globalAlpha=1;
+    let size=22; c.textAlign="center";c.textBaseline="middle";
+    c.font=`800 ${size}px ui-monospace,Menlo,Consolas,monospace`;
+    size=Math.min(size,size*(W-60)/c.measureText(word).width); c.font=`800 ${size}px ui-monospace,Menlo,Consolas,monospace`;
+    const bw=c.measureText(word).width+32, hit=landed?col:"#eef4ff";
+    c.fillStyle="rgba(3,10,26,.85)";c.fillRect(x-bw/2,y-22,bw,44);
+    c.strokeStyle=hit;c.lineWidth=3;c.shadowColor=col;c.shadowBlur=landed?26:0;c.strokeRect(x-bw/2,y-22,bw,44);
+    c.fillStyle=hit;c.fillText(word,x,y+1);c.shadowBlur=0;c.lineWidth=1;
+    // depth counter
+    c.textBaseline="top";c.fillStyle=landed?col:"#eef4ff";c.font="800 40px ui-monospace,Menlo,Consolas,monospace";
+    c.fillText(Math.round(depth)+" m",mid,20);
+    // landing
+    if(p===1&&!landed){landed=t;burst(x,y,points===100?150:20+points/2,col,points===100?330:200,points===100?160:40)}
+    if(landed){const a=(t-landed)/900;
+      if(a<1){c.strokeStyle=col;c.lineWidth=4*(1-a);c.globalAlpha=1-a;c.beginPath();c.arc(x,y,30+a*Math.max(W,H)*.45,0,6.283);c.stroke();c.lineWidth=1}
+      c.globalAlpha=Math.min(1,a*3);c.fillStyle=col;c.textBaseline="middle";
+      c.font=`800 ${Math.min(30,W/15)}px ui-monospace,Menlo,Consolas,monospace`;c.fillText(TIERS.find(q=>q[1]===points)[0].toUpperCase(),mid,y+82);
+      c.font="800 24px ui-monospace,Menlo,Consolas,monospace";c.fillText("+"+points,mid,y+118);c.globalAlpha=1}
+    sparks=sparks.filter(q=>(q.life-=dt)>0);
+    for(const q of sparks){q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;c.globalAlpha=Math.min(1,q.life);c.fillStyle=q.col;c.fillRect(q.x,q.y,4,4)}
+    c.globalAlpha=1;
+    if(landed&&t-landed>T3){cv.style.display="none";finish(points,false)}else requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+const show=id=>document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===id));
+function finish(points,animate){
+  clearInterval(timer); save({done:true,points}); show("end");
+  const el=$("score"); el.style.color=COL[points];
+  if(!animate||!points){el.textContent=points;return}
+  const t0=performance.now();
+  (function step(t){const p=Math.max(0,Math.min(1,(t-t0)/900));el.textContent=Math.round(points*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(step)})(t0);
+}
+function run(start){
+  show("play"); $("answer").focus();
+  const tick=()=>{
+    const left=Math.max(0,LIMIT-(Date.now()-start)), s=Math.ceil(left/1000);
+    $("clock").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+    $("fill").style.width=(left/LIMIT*100)+"%";
+    $("play").classList.toggle("low",s<=20);
+    if(!left) finish(0,false);
+  };
+  clearInterval(timer); timer=setInterval(tick,100); tick();
+}
+$("go").onclick=()=>{const st=load();if(st.done)return finish(st.points,false);const start=st.start||Date.now();save({start});run(start)};
+$("form").onsubmit=e=>{
+  e.preventDefault();
+  const st=load(); if(st.done) return finish(st.points,false);
+  if(Date.now()-st.start>=LIMIT) return finish(0,false);
+  const raw=$("answer").value; if(!norm(raw)) return;
+  const v=judge(raw);
+  if(v>0) return dive(v,raw.trim());
+  $("msg").textContent=v===-1?"Which one? Be more specific (try a surname).":"Not on the list. Try again.";
+  const f=$("form"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); $("answer").select();
+};
+for(let i=0;i<18;i++){const b=document.createElement("i"),d=4+Math.random()*10;b.className="bubble";
+  b.style.cssText=`left:${Math.random()*100}%;width:${d}px;height:${d}px;animation-duration:${9+Math.random()*14}s;animation-delay:-${Math.random()*20}s`;document.body.appendChild(b)}
+const st=load();
+if(st.done) finish(st.points,false); else if(st.start) run(st.start); else show("start");
+</script>
+</body>
+</html>

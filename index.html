@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alfillion</title>
+<style>
+:root{--ink:#eef4ff;--muted:#93a2c1;--cyan:#7be0fb}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--ink);min-height:100vh;min-height:100dvh;
+ background:linear-gradient(180deg,#12436b 0%,#0a2344 35%,#060f26 70%,#02060f 100%);display:flex;justify-content:center;align-items:center;padding:24px;overflow-x:hidden}
+.bubble{position:fixed;bottom:-20px;border-radius:50%;border:1px solid rgba(123,224,251,.35);animation:rise linear infinite;pointer-events:none}
+@keyframes rise{to{transform:translateY(-110vh)}}
+main{width:100%;max-width:520px;text-align:center;position:relative;z-index:1}
+section{display:none}section.on{display:block;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+h1{font-size:clamp(2.4rem,11vw,4rem);letter-spacing:.06em;text-transform:uppercase;text-shadow:0 4px 0 #0b1b36,0 0 30px rgba(123,224,251,.4)}
+.sub{color:var(--muted);margin:16px 0 32px;line-height:1.6}
+button{font:inherit;font-weight:700;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;border:0;border-radius:12px;padding:16px 34px;background:var(--cyan);color:#04132a;box-shadow:0 5px 0 #2f8fab}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #2f8fab}
+#clock{font-size:2.6rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--cyan)}
+.bar{height:8px;background:rgba(147,162,193,.22);border-radius:8px;overflow:hidden;margin:8px 0 34px}
+#fill{height:100%;width:100%;background:var(--cyan)}
+.low #clock{color:#ec5f59}.low #fill{background:#ec5f59}
+h2{font-size:clamp(1.25rem,5.5vw,1.65rem);line-height:1.45;margin-bottom:28px}
+input{font:inherit;font-size:1.15rem;width:100%;text-align:center;padding:16px;border-radius:12px;border:2px solid #2c4470;background:rgba(3,10,26,.7);color:var(--ink);outline:0;margin-bottom:18px}
+input:focus{border-color:var(--cyan)}
+#msg{min-height:3em;margin-top:18px;color:#f8d377;line-height:1.5}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#score{font-size:clamp(6rem,34vw,11rem);font-weight:800;line-height:1;text-shadow:0 0 45px currentColor}
+#unit{letter-spacing:.35em;text-transform:uppercase;margin-top:12px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* dive scene */
+body{display:block;padding:0;height:100vh;height:100dvh;overflow:hidden}
+main{max-width:none;height:100%}
+section.on{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+.sky{position:fixed;inset:0 0 auto;height:12vh;background:linear-gradient(#030a1c,#16315c);border-bottom:4px solid #7be0fb;transition:opacity .5s}
+.boat{position:fixed;top:calc(12vh - 34px);left:12%;width:72px;shape-rendering:crispEdges;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(4px) rotate(2deg)}}
+.jelly{position:fixed;width:44px;shape-rendering:crispEdges;opacity:.5;animation:bob 5s ease-in-out infinite;pointer-events:none}
+#play.on{justify-content:flex-start;padding:calc(12vh + 14px) 20px 16px}
+#play .bar{width:100%;max-width:520px;margin:8px 0 26px;flex:none}
+#play h2{max-width:520px;margin:0}
+#form{width:100%;max-width:520px;display:flex;gap:10px;padding-bottom:env(safe-area-inset-bottom)}
+#form input{margin:0;min-width:0;flex:1;text-align:left}
+#form button{flex:none;padding:0 22px}
+#msg{margin:0 0 6px;min-height:1.6em;order:0}
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:5;display:none}
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<svg class="boat" viewBox="0 0 18 10" aria-hidden="true"><path fill="#eef4ff" d="M8 0h1v5H8zM9 1h2v1h1v1h1v1H9z"/><path fill="#f59a4a" d="M2 6h14v1h-1v1h-1v1H4V8H3V7H2z"/></svg>
+<svg class="jelly" style="left:4%;top:66%" viewBox="0 0 10 12" aria-hidden="true"><path fill="#987cf7" d="M3 0h4v1h2v2h1v3H0V3h1V1h2zM1 7h1v3H1zM4 7h1v5H4zM7 7h1v4H7z"/></svg>
+<svg class="jelly" style="right:7%;top:70%;animation-delay:-2s" viewBox="0 0 10 12" aria-hidden="true"><path fill="#7be0fb" d="M3 0h4v1h2v2h1v3H0V3h1V1h2zM2 7h1v4H2zM5 7h1v3H5zM8 7h1v5H8z"/></svg>
+<canvas id="scene" aria-hidden="true"></canvas>
+<main>
+ <section id="start">
+  <h1>Alfillion</h1>
+  <p class="sub">One question. One answer. Two minutes.<br>The rarer your answer, the deeper you score.</p>
+  <button id="go">Dive</button>
+ </section>
+ <section id="play">
+  <div id="clock" role="timer">2:00</div>
+  <div class="bar"><div id="fill"></div></div>
+  <h2>Name a person from the Evilkingag/ friend group universe.</h2>
+  <p id="msg" style="margin-top:auto" aria-live="polite"></p>
+  <form id="form" autocomplete="off">
+   <input id="answer" aria-label="Your answer" placeholder="Type your answer" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40">
+   <button>Dive</button>
+  </form>
+ </section>
+ <section id="end">
+  <div id="score">0</div>
+  <div id="unit">points</div>
+ </section>
+</main>
+<script>
+const T={"1gs4g71vhan":10,"1y2ye94qmii":10,"4bwr0r2z5v":10,"16oyuqua4cr":10,"44acl9joy2":10,"vz5z9sleiz":10,"n95v0w1800":10,"b87ftt8yo5":10,"2aolmtkg866":10,"1490p6gszay":10,"26qgmoap5dc":10,"bdmm88k9sx":10,"yzi7av67g4":10,"inivc2jlct":10,"16qj7v8fgky":10,"fipjgjcj3b":10,"v7bdwt7pnp":10,"227mpi6vjwd":10,"9oadsh4pdr":10,"3bbeqxt63w":10,"yfjutwtyvl":10,"248i2ffdd90":10,"1ukzql1jcwy":10,"y0e7jf6m0s":10,"10qsbkjcm0q":10,"7mmodljcae":10,"hijwusqfvk":10,"2e12abp2qfi":10,"810ikp368u":10,"t978vaszbm":10,"2eaz40krmpv":10,"feuwo4gpq4":10,"67cfwgo4q1":10,"cy5k45gt8h":10,"b40qefz3bk":10,"2a1el00t27c":10,"1rgg8vbz6u":10,"1xr56buoixi":10,"hlt2zytlkk":10,"2an49iy4hd2":15,"9w61nymiwy":15,"1pwsugrnked":15,"118m5vj1hk1":15,"3lcyq7cmsb":15,"14xle7va763":15,"izr92eebfj":15,"yo495b4awm":15,"235tvvueszl":15,"260hxmkv49x":15,"2ccey9695kd":15,"1pajjdshaca":15,"y6zh07lzmg":15,"28272tejofk":15,"1wsqhb9ix7y":15,"187tnlq0sbq":15,"1n5ub1j15zz":15,"92k3isyazy":15,"2a26hjohj3p":15,"1uggkwvob7d":15,"1v3l9polfnn":15,"2w53zjygdl":15,"1zqv5i912cv":15,"2esd3dgrcrq":15,"20ennw4k02b":15,"ypgmcuthj5":15,"21dd3hca6j":15,"2a2xvre5sze":15,"yredws24z6":15,"1i8gzxo34o4":15,"20b4l7lddzw":15,"2cfd36rpbrz":15,"11k4ca6c6kn":15,"hkzljruwo3":30,"1hilfp0yc99":30,"dl659aopgw":30,"1tt3iu7qgre":30,"1zshdc94zg0":30,"lpvfwuhhmc":30,"148gqe4vj0c":30,"1m9q0ek15qa":30,"zw9cyspwua":30,"2b9jvg2aemx":30,"vqkcoj9ehu":30,"1d9c8n4xj33":30,"1n6qvr2e8ts":30,"17mcv8evexk":30,"23omj3fbgqk":30,"1szabiige38":30,"zq4yslzdbw":30,"28pl98spaj8":30,"18c0x5b3rpq":30,"24g6dfjc5xy":30,"7g05ezw0n8":30,"24tkozuu8fb":30,"zp9p6hr34b":30,"1wuq7i82bzn":30,"1vhbzhq7ugl":30,"103mbq99yra":30,"3ibvyfxtyp":30,"1ywlv3qxcwl":30,"1uq17nzjuc5":30,"1rsn76xf96d":30,"edo7ex42ol":30,"tmtmleuhtf":30,"1l3gkgd5tdz":30,"1ncxfyoqf0s":30,"1aeiriu74r4":30,"1d4cejkydut":30,"107gbp90eoj":30,"2cnf5l40jc0":30,"z70v3aynbi":30,"1s4isooavl8":30,"1t0j49ieuy":30,"1ujvgwy3jcp":30,"1qegbyrcs4s":30,"ups4odz9mt":30,"18xedy8rrgg":30,"e2fjrl9p0x":30,"ifucacbyxu":30,"1v633d6efg4":30,"2ez8rbq8wyo":30,"1ygzbvgncux":30,"sznee4599o":30,"297g0qsezkx":30,"26bkkutwi0r":30,"1zeg3yopk7q":30,"1ig6hhgc9h3":30,"12dmol0w7ul":30,"1eja556crfl":30,"1u30ta5u8j8":30,"dpi1hgztpg":30,"1tjzckbrrg":30,"1dyd8ywxjp3":30,"1hssljw2nqw":30,"10kndxkys0y":30,"15xp3xx6ujc":30,"1oc5aw31g90":30,"jqxz61aln0":30,"1jw26h5k0cs":30,"1tbx7ym1vrs":30,"j0gnr47z5r":30,"6zwxr3bqp5":30,"ye5r71hxkr":30,"2508awcnqv5":30,"2cw1hp4m0fn":30,"1r8ltm4c482":30,"1mthtujz7b7":30,"1bvlbrgt9sp":30,"25pvs6i2ksf":30,"23leexli9ch":30,"11yhlpj5jtu":30,"1brckkdbzdv":30,"1m7lgonclar":30,"2dz7co9dnbz":30,"608ai19vy2":30,"24szuu8ldmp":30,"xemigsfuw2":30,"ld41v36rbk":30,"1id9nhaqbwo":30,"1g0t2jsm6u0":30,"1fk61qectlt":30,"hpnc8g9diw":30,"1lg19arknje":30,"25j76xo972d":30,"1xroqqwf26x":30,"p20ty240z6":30,"izhcz5rc1m":30,"3amxniqp4o":30,"cs3oqtohen":30,"s8twybf58k":30,"12f9eeimtkm":30,"17ikdosmdw0":30,"13wry3936ml":30,"184hotbqute":30,"1td1xoi9xcg":30,"i27vcks8bq":30,"i4w5xypip3":30,"1au5y2rnori":30,"z9vf8d3zkk":30,"3nba26nh2y":30,"kdqlqw1jor":30,"2ktgjpmwzx":30,"olprp5z3sz":30,"flsbcl91sg":30,"1zwe3okxgox":30,"24bl3vlb1ek":30,"1o7r8opgvdm":30,"2380y8m1q87":30,"108guj2a0pp":30,"12wtbnu68g6":30,"h9q0zqde2x":30,"iuku2cttna":30,"1ek0adz214b":30,"1gkqlm3lm38":30,"1gz45qbkrrp":30,"4c9ri3rgw5":30,"h5uscv5wee":30,"208ewgpoj6m":30,"2acoao0eqvi":30,"20qgno8t0zx":30,"1nin56fwl0j":30,"11sar6jv9ov":30,"fdan1wucyu":30,"269v1hwjhyf":30,"egf0xcqcra":30,"e3tfi9p6cf":30,"8gdckoij43":30,"1bzh80ohg6y":30,"15w5u511t1o":30,"22gf734erk9":30,"2e6igpo39sl":30,"1mpxc5usfwq":30,"i79dfj1bng":30,"1to8df7e5rx":30,"1eft32f2fyq":30,"1y6y3he3o0w":30,"21wa67ev56v":30,"1taejszd95x":30,"1f07nog4brz":60,"3fqay7seve":60,"zswor1lkn8":60,"2po5ekp00c":60,"v4xp5oip0l":60,"s06jfkrw51":60,"24bqgmxawrv":60,"1p9gllg6j2d":60,"1lcdydbv5lu":60,"1cs9ihpvqu8":60,"21a2uwy731o":60,"rzy41t33vc":60,"1h8k8k6fl7d":60,"11wlgxzoi7h":60,"1d5guvf1twt":60,"17y1hfz7zqt":60,"292s5n1emtk":60,"d7k4twh5bb":60,"pv9km393tv":60,"wvrn6757sy":60,"kqbch7mc9x":60,"rl3i3l9b3y":60,"1pg7ydrhwdd":60,"20ybyjerqb1":60,"29yx4woufx0":60,"1l2epiwpu0t":60,"ijp7fhxbbd":60,"lajq4wxz0p":60,"j6ip5pszmj":60,"l7p50ex7ea":60,"10p9p9vqt8c":60,"1ok8xr3gxsp":60,"ml06nqszv3":60,"iwhzt3626y":60,"1ry4e2j6zk7":60,"12ld5dehrdc":60,"nwfw3erzjp":60,"102mxn4ie5z":60,"1l7eh89ey21":60,"181jq5ije0j":60,"1es5aa1bopk":60,"1vn7py17y8n":60,"1c8ylpw6tn0":60,"1gfu8mgxpme":60,"8ay2y3n7du":60,"hox7z32b92":60,"6yvut995nn":60,"16exyx81171":60,"mkca6v99es":60,"2blxk4a8nz6":60,"2d9juvwkfri":60,"20yjoa7g2ls":60,"22l0rgy5dyg":60,"64yodqbdg8":60,"t2bz822baq":60,"1qs50vozhpv":60,"yvto9hfvdh":60,"2ayhoi1h9fd":60,"ck4k4ehhc7":60,"bdm5o3dgo":60,"acrmr2s97o":60,"len69asw25":60,"9g1916ibsv":60,"1wwtd1aks5f":60,"q82wh89jmy":60,"1byaww24c48":60,"12g5by5ploz":60,"g03s7d4013":60,"1t77fn5dpfx":60,"1fqsrefi3x9":60,"12iho07uq2r":60,"10phu98j01t":60,"jmd75vt0by":60,"hvb5y23g1v":60,"2a31s6e2sov":60,"eb2lrksg5u":60,"2i1xn11hvb":60,"3m9a1vokr9":60,"28hytrrtbcr":60,"106kr1oomnz":60,"17znuqfjerj":60,"1na4prj00us":60,"12vr3vpas27":60,"1fy5ijowymj":60,"1c47sjr21hc":60,"ljvly1pk3x":60,"26xflbppdik":60,"146tkb5z8r5":60,"2519jjjugb5":60,"97zl3vdwoa":60,"1kgx6r62o9k":60,"1uin6fy5gh3":60,"b6ypjm6zma":60,"1k76fl3x0uh":60,"8nz04xzoti":60,"27mzu3aqcsl":60,"1agp0wr7gs6":60,"4lfllr4ipj":60,"1gc5yijssgn":60,"1ox9f2b4tjo":60,"12psoxxfozj":60,"1wpdr6fzjad":60,"7po9pqyrew":60,"2fo6dx52gtb":60,"y1xtjxn6si":60,"1koq603uhw2":60,"1f2mwho9hz1":60,"mq0yo41ive":60,"unhky0lg2o":60,"2bf8bqednjb":60,"2drppgc4rf0":60,"1kbbg49sql5":60,"1pat9x46ffr":60,"lx4lmumitq":60,"2363trow5n3":60,"6e0rjxebrt":60,"1r6a8frumm7":60,"true0hgpa4":60,"14n67cpjsy6":60,"1yjhgcwj2v7":60,"1p0e8lnb06w":60,"26lfsvnaefs":60,"6k4lmo78n7":60,"k6uiu4y28m":60,"1ck5xjo9y7s":60,"14fl6z32zn9":60,"igkg35menk":60,"157t9msqwja":60,"2ao8xygfhls":60,"tdirqt2ket":60,"gpm1zillyg":60,"1nawzmn6gry":60,"218b2oy5yfm":60,"1dw7m16d8ys":60,"10er2bi0ib8":60,"tuld7d46s0":60,"22fddx3dox5":60,"1kllw3aqn7z":60,"el490iybqg":60,"20vdqfacegc":60,"18flrxgulet":60,"gnopztvstn":60,"7dptks6b2v":60,"1fit4jgsxts":60,"642i94wdgo":60,"2dujby1xhom":60,"1gw28w5xf73":60,"1ih1691szw":60,"16ajobuo6vp":60,"hx5mg7w9aa":60,"13nakdeq1fp":60,"a7s32zihef":60,"22xou7iyqja":60,"1ydqojc6coa":60,"931c6c1cfh":60,"2dnbbefka3v":60,"2dwl2wm11ve":60,"1ygfrlz5537":60,"6w897rwpdn":60,"28kqdgdy179":60,"1v6oa9z81yl":60,"2f55mbdrmk":60,"63w1ziopgo":60,"1ta58r74yzt":60,"1p6v80fdpbq":60,"12vamcyaaso":60,"1mx6fufuhjw":60,"21r68loh5no":60,"1sb1svpkr99":60,"1inpsyclx70":60,"1nq55n2c487":60,"8beeyetv1z":60,"vt0isa6b2n":60,"gn20ju571s":60,"28xt25pbogf":60,"2e3jb95vec0":60,"2ci1s3gsccc":60,"15fgiqkns9r":60,"m318avb7bf":85,"1mzvs9egtfr":85,"1m4ja05148x":85,"zijhr40wvs":85,"1oylnxaw8vp":85,"j5vxa19gn6":85,"2eguqo19do2":85,"1kj0yojp43e":85,"64ewhte1rb":85,"kcn45duftf":85,"c4vf81ou64":85,"vxt8odfz4o":85,"uwi1zuzf0v":85,"2cozikc1g10":85,"ckc5t1rdzj":85,"efg5n718e7":85,"1wx58epgsuy":85,"24sbl84ci5b":85,"2329bdzc9wm":85,"1cvat8ofiw0":85,"6gwvpjuoka":85,"skr9mq6udu":85,"1hgz67j914x":85,"n4zf625dxh":85,"1q16c5hy3jt":85,"27sbbd47f9n":85,"q2mahx163x":85,"24vghthaq7r":85,"wgz1s33grz":85,"1f8oc7etkgb":85,"q5a26wloiq":85,"1m0r7tw3sli":85,"1dljbcaubbx":85,"1iietns5ou6":85,"15vbm3w64uc":85,"1lre6vchhzq":85,"l4jhq69rwu":85,"ff7i53j80y":85,"21rnjcvjwah":85,"1abo3fvklow":85,"27ml08m4dz2":85,"23qkft4abp0":85,"11jt84cz20q":85,"1ds3twdm9o0":85,"12ptk4pmjmz":85,"rb968luoe9":85,"1a0ahxorzud":85,"56dhqeeshd":85,"15ct6pla1i8":85,"16f0lug4hyf":85,"1l8x7ki8ri9":85,"25fyq3adrsx":85,"66qg38x6h5":85,"162kyicnh9u":85,"25bi1a26ar5":85,"25iqllkmwqb":85,"rolo33dyh1":85,"4u6nms060k":85,"1lhnza5hbd7":85,"1j148rayj42":85,"29wt9ecpgzo":85,"2570otw9acz":85,"11oeif43e0f":85,"25wg5g948w7":85,"rm75qw551o":85,"1tenayoueqs":85,"1wtjeyqldr2":85,"41r9w4eem1":85,"1ajjh51ho1m":85,"hwhzxm40t5":85,"131q8k31w16":85,"24oa9ka9axm":85,"24q9lep8mra":85,"24y9h5q4dwn":85,"2380olvxdes":85,"20ns6y1fody":85,"8x6zv41k0i":85,"161n17oo8hx":85,"1zqkjt14wex":85,"25swus4jvg":85,"2fbph9n9x73":85,"1jfr9m52ccg":85,"1y9zyal9pdq":85,"1nm43mppqke":85,"1uzovevmfld":85,"1qqy18eevy9":85,"n3szzd28mu":85,"2e3dokar3nv":85,"8lvali2kzk":85,"1vft7fv3x0s":85,"7zdbcq9dg":85,"y4v685d1uc":85,"1u5tyju0o92":85,"783eygzz47":85,"1j4gcipsaog":85,"1zkz383qsxu":85,"nagwry3ylu":85,"8dd1co7su6":85,"1kxh7c9aiqe":85,"j4kopvvjj":85,"oyelkjzqud":85,"10olkgxakio":85,"2a8fsd66cxt":100,"1ebth87oiy5":100,"2goi9182r91":100,"1tarrup0j2i":100,"157gx7f6rfh":100,"141iyhg3it1":100,"1ycr1vn61zx":100,"ni1ecjpeba":100,"qk1xw3y9u3":100,"2b03nh1x40p":100,"1exu2f09vij":100,"dzjpyfn9cc":100,"1x4n1gpd4pm":100,"1zcsbtxljrt":100,"1k0unasnle4":100,"1wzs9xqwitz":100,"8bhrdet9dl":100,"azvjvtsze9":100,"5rrjcxieip":100,"r92fghfnww":100,"wdb0bl84m1":100,"2e33tvq1q9x":100,"1r3k9ot4t1":100,"4rggp5c0hx":100,"avyckns3r7":100,"1scutk3wtcy":100,"1lbt2t2krdk":100,"2fkxl1qc9yx":100,"8rakyk8isz":100,"d5d1idqhov":100,"1l7px9vvjz8":100,"deyj2bth73":100,"23akbke4byd":100,"gil710khbq":100,"1s3i33vlavj":100,"16eyhs5qbk4":100,"2bneoe0ltiv":100,"24znhk0rh49":100,"v3eo9k6f77":-1,"1zf3qa4i60l":-1,"zx2vsamq5t":-1,"1yv342w9gwi":-1,"wlt6iz19ab":-1,"1qugbwcvwbd":30,"mpf1i3phg9":-1,"1mq29pnbne5":-1,"o8k7yzmuo6":-1,"w5av4zk0zd":-1,"aqjwc57ga2":-1,"27f1wkkpbwk":-1,"2cgi39534xk":-1,"2btkr8v9ave":-1,"1cp983w9qez":-1,"182q02qgfke":-1,"6u5mqjksy5":-1,"2dssb7rreft":-1,"x2ybzcl4ly":-1,"b2cfcs4a3b":-1,"1jxa1qr0veq":-1,"12mgmq4g9h2":-1,"1phrj9ebm2i":-1,"h705stvvzt":-1,"tgmos2f2lk":-1};
+const LIMIT=120000, KEY="alfillion-v3";
+const COL={0:"#5a6785",10:"#93a2c1",15:"#f59a4a",30:"#7be0fb",60:"#ec5f59",85:"#987cf7",100:"#f8d377"};
+const $=id=>document.getElementById(id);
+let mem={};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||mem}catch(e){return mem}};
+const save=v=>{mem=v;try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}};
+function hash(s){let a=0xdeadbeef^77,b=0x41c6ce57^77;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36)}
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const get=k=>{const h=hash(k);return Object.prototype.hasOwnProperty.call(T,h)?T[h]:undefined};
+// returns points, -1 if it could mean more than one person, undefined if unknown
+function judge(raw){
+  const s=norm(raw); if(!s) return;
+  let v=get(s); if(v===undefined) v=get(s.replace(/ /g,""));
+  if(v!==undefined) return v;
+  if(s.length<5) return;
+  const abc="abcdefghijklmnopqrstuvwxyz ", found=new Set();
+  const test=k=>{const r=get(k);if(r!==undefined)found.add(r)};
+  for(let i=0;i<=s.length;i++){
+    const a=s.slice(0,i), b=s.slice(i);
+    if(b){test(a+b.slice(1)); for(const c of abc) test(a+c+b.slice(1));}
+    for(const c of abc) test(a+c+b);
+    if(b.length>1) test(a+b[1]+b[0]+b.slice(2));
+  }
+  if(found.size===1) return [...found][0];
+  if(found.size>1) return -1;
+}
+let timer;
+// tier name, points (each point is 10 m down)
+const TIERS=[["Plankton",10],["Too smart",15],["Schooler",30],["Rare",60],["Deep cut",85],["One in a Krillion",100]];
+const SPR={
+ fish:["..xxxx...x","xxxxoxx.xx","xxxxxxxxxx",".xxxxxx.xx","..xxxx...x"],
+ jelly:["..xxxx..",".xxxxxx.","xxoxxoxx","xxxxxxxx",".x.x.x..",".x.x..x.","x..x..x."],
+ lamp:["....yy....","...x......","..xxxxx...",".xxoxxxx.x","xxxxxxxxxx","x.x.xxxx.x",".xxxxxx..."],
+ squid:["...xx...","..xxxx..",".xxxxxx.",".xoxxox.","..xxxx..",".x.xx.x.","x..xx..x","x.x..x.x"]};
+function sprite(c,rows,x,y,u,col,flip){
+  for(let j=0;j<rows.length;j++)for(let i=0;i<rows[j].length;i++){
+    const ch=rows[j][flip?rows[j].length-1-i:i]; if(ch===".")continue;
+    c.fillStyle=ch==="o"?"#04132a":ch==="y"?"#f8d377":col; c.fillRect(Math.round(x+i*u),Math.round(y+j*u),u,u);
+  }
+}
+function dive(points,word){
+  clearInterval(timer); save({done:true,points});
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches) return finish(points,false);
+  show(""); document.activeElement.blur();
+  const cv=$("scene"), c=cv.getContext("2d"), W=innerWidth, H=innerHeight, r=devicePixelRatio||1;
+  cv.width=W*r; cv.height=H*r; c.setTransform(r,0,0,r,0,0); cv.style.display="block";
+  const goal=points*10, PPM=H/330, T1=650, T2=1700+points*32, T3=1900, col=COL[points], rnd=Math.random;
+  const life=Array.from({length:26},(_,i)=>{const d=60+i*42+rnd()*30;
+    const kind=d<300?"fish":d<600?(i%2?"jelly":"fish"):d<850?(i%2?"squid":"jelly"):(i%2?"lamp":"squid");
+    return{d,kind,x:rnd(),v:(rnd()<.5?-1:1)*(12+rnd()*30),u:2+(rnd()*3|0),col:["#f59a4a","#7be0fb","#ec5f59","#987cf7"][i%4]}});
+  const snow=Array.from({length:90},()=>({x:rnd()*W,y:rnd()*H,s:1+(rnd()*2|0),p:.4+rnd()}));
+  let bubbles=[], sparks=[], landed=false, t0=performance.now(), last=t0;
+  const burst=(x,y,n,colour,speed,g)=>{for(let i=0;i<n;i++){const a=rnd()*6.283,v=speed*(.3+rnd());sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g,life:.6+rnd()*.8,col:colour})}};
+  let splashed=false;
+  function frame(now){
+    const t=now-t0, dt=Math.min(.05,(now-last)/1000); last=now;
+    const p=Math.max(0,Math.min(1,(t-T1)/T2)), ease=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2, depth=goal*ease;
+    const cam=depth*PPM, surf=H*.3-cam, mid=W/2;
+    // water darkens as you go down
+    const k=depth/1000, g=c.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,`rgb(${18-14*k},${70-60*k},${112-88*k})`); g.addColorStop(1,`rgb(${7-6*k},${22-19*k},${48-40*k})`);
+    c.fillStyle=g; c.fillRect(0,0,W,H);
+    // light rays near the surface
+    c.fillStyle=`rgba(180,235,255,${Math.max(0,.09-k*.3)})`;
+    for(let i=0;i<5;i++){const x=W*(i/4)+Math.sin(now/1400+i)*30;c.beginPath();c.moveTo(x,surf);c.lineTo(x+40,surf);c.lineTo(x-50,surf+H);c.lineTo(x-140,surf+H);c.fill()}
+    // sky, waves and boat
+    if(surf>-60){c.fillStyle="#0a1838";c.fillRect(0,0,W,surf);c.fillStyle="#7be0fb";
+      for(let x=0;x<W;x+=8)c.fillRect(x,surf+Math.round(Math.sin(x/28+now/300)*3),8,4);
+      sprite(c,["....x....","....xx...","....xxx..","....x....","yyyyyyyyy",".yyyyyyy."],mid-36,surf-46+Math.sin(now/300)*3,8,"#eef4ff")}
+    // drifting specks
+    c.fillStyle="rgba(190,225,255,.35)";
+    for(const q of snow){const y=((q.y-cam*q.p)%H+H)%H;if(y>surf)c.fillRect(q.x,y,q.s,q.s)}
+    c.globalAlpha=.75;
+    for(const f of life){const y=H*.45+(f.d*PPM-cam);if(y<-60||y>H+20)continue;
+      const x=((f.x*W+f.v*now/1000)%(W+80)+W+80)%(W+80)-40; sprite(c,SPR[f.kind],x,y+Math.sin(now/400+f.d)*5,f.u,f.col,f.v>0)}
+    c.globalAlpha=1;
+    // tier lines, lit once passed
+    c.font="700 12px ui-monospace,Menlo,Consolas,monospace"; c.textBaseline="bottom";
+    for(const [name,pts] of TIERS){const y=H*.45+46+(pts*10*PPM-cam);if(y<-20||y>H+20)continue;
+      const lit=depth>=pts*10-1; c.globalAlpha=lit?1:.4; c.fillStyle=COL[pts];
+      for(let x=0;x<W;x+=14)c.fillRect(x,y,8,lit?3:1);
+      c.textAlign="left";c.fillText(name.toUpperCase(),12,y-6);c.textAlign="right";c.fillText(pts*10+" m",W-12,y-6)}
+    c.globalAlpha=1;
+    // the answer
+    const fall=Math.min(1,t/T1), y=p>0?H*(.3+.15*Math.min(1,p*5)):H*.3-90*(1-fall*fall);
+    const x=mid+(landed?0:Math.sin(now/220)*7*Math.min(1,p*4));
+    if(!splashed&&fall===1){splashed=true;burst(mid,H*.3,34,"#bfefff",190,420)}
+    if(p>0&&p<1&&rnd()<.8)bubbles.push({x:x+(rnd()-.5)*90,y:y-10,s:2+rnd()*5,life:1});
+    c.strokeStyle="#bfefff";
+    bubbles=bubbles.filter(b=>(b.life-=dt)>0);
+    for(const b of bubbles){b.y-=(60+b.s*14)*dt;c.globalAlpha=b.life*.7;c.beginPath();c.arc(b.x+Math.sin(now/150+b.s)*3,b.y,b.s,0,6.283);c.stroke()}
+    c.globalAlpha=1;
+    let size=22; c.textAlign="center";c.textBaseline="middle";
+    c.font=`800 ${size}px ui-monospace,Menlo,Consolas,monospace`;
+    size=Math.min(size,size*(W-60)/c.measureText(word).width); c.font=`800 ${size}px ui-monospace,Menlo,Consolas,monospace`;
+    const bw=c.measureText(word).width+32, hit=landed?col:"#eef4ff";
+    c.fillStyle="rgba(3,10,26,.85)";c.fillRect(x-bw/2,y-22,bw,44);
+    c.strokeStyle=hit;c.lineWidth=3;c.shadowColor=col;c.shadowBlur=landed?26:0;c.strokeRect(x-bw/2,y-22,bw,44);
+    c.fillStyle=hit;c.fillText(word,x,y+1);c.shadowBlur=0;c.lineWidth=1;
+    // depth counter
+    c.textBaseline="top";c.fillStyle=landed?col:"#eef4ff";c.font="800 40px ui-monospace,Menlo,Consolas,monospace";
+    c.fillText(Math.round(depth)+" m",mid,20);
+    // landing
+    if(p===1&&!landed){landed=t;burst(x,y,points===100?150:20+points/2,col,points===100?330:200,points===100?160:40)}
+    if(landed){const a=(t-landed)/900;
+      if(a<1){c.strokeStyle=col;c.lineWidth=4*(1-a);c.globalAlpha=1-a;c.beginPath();c.arc(x,y,30+a*Math.max(W,H)*.45,0,6.283);c.stroke();c.lineWidth=1}
+      c.globalAlpha=Math.min(1,a*3);c.fillStyle=col;c.textBaseline="middle";
+      c.font=`800 ${Math.min(30,W/15)}px ui-monospace,Menlo,Consolas,monospace`;c.fillText(TIERS.find(q=>q[1]===points)[0].toUpperCase(),mid,y+82);
+      c.font="800 24px ui-monospace,Menlo,Consolas,monospace";c.fillText("+"+points,mid,y+118);c.globalAlpha=1}
+    sparks=sparks.filter(q=>(q.life-=dt)>0);
+    for(const q of sparks){q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;c.globalAlpha=Math.min(1,q.life);c.fillStyle=q.col;c.fillRect(q.x,q.y,4,4)}
+    c.globalAlpha=1;
+    if(landed&&t-landed>T3){cv.style.display="none";finish(points,false)}else requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+const show=id=>document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===id));
+function finish(points,animate){
+  clearInterval(timer); save({done:true,points}); show("end");
+  const el=$("score"); el.style.color=COL[points];
+  if(!animate||!points){el.textContent=points;return}
+  const t0=performance.now();
+  (function step(t){const p=Math.max(0,Math.min(1,(t-t0)/900));el.textContent=Math.round(points*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(step)})(t0);
+}
+function run(start){
+  show("play"); $("answer").focus();
+  const tick=()=>{
+    const left=Math.max(0,LIMIT-(Date.now()-start)), s=Math.ceil(left/1000);
+    $("clock").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+    $("fill").style.width=(left/LIMIT*100)+"%";
+    $("play").classList.toggle("low",s<=20);
+    if(!left) finish(0,false);
+  };
+  clearInterval(timer); timer=setInterval(tick,100); tick();
+}
+$("go").onclick=()=>{const st=load();if(st.done)return finish(st.points,false);const start=st.start||Date.now();save({start});run(start)};
+$("form").onsubmit=e=>{
+  e.preventDefault();
+  const st=load(); if(st.done) return finish(st.points,false);
+  if(Date.now()-st.start>=LIMIT) return finish(0,false);
+  const raw=$("answer").value; if(!norm(raw)) return;
+  const v=judge(raw);
+  if(v>0) return dive(v,raw.trim());
+  $("msg").textContent=v===-1?"Which one? Be more specific (try a surname).":"Not on the list. Try again.";
+  const f=$("form"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); $("answer").select();
+};
+for(let i=0;i<18;i++){const b=document.createElement("i"),d=4+Math.random()*10;b.className="bubble";
+  b.style.cssText=`left:${Math.random()*100}%;width:${d}px;height:${d}px;animation-duration:${9+Math.random()*14}s;animation-delay:-${Math.random()*20}s`;document.body.appendChild(b)}
+const st=load();
+if(st.done) finish(st.points,false); else if(st.start) run(st.start); else show("start");
+</script>
+</body>
+</html>
