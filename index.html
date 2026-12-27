@@ -49,6 +49,15 @@ section.on{height:100%;display:flex;flex-direction:column;align-items:center;jus
 #form button{flex:none;padding:0 22px}
 #msg{margin:0 0 6px;min-height:1.6em;order:0}
 #scene{position:fixed;inset:0;width:100%;height:100%;z-index:5;display:none}
+#start input{max-width:320px;display:block;margin:0 auto 18px}
+#end.on{justify-content:flex-start;overflow-y:auto;padding-top:calc(12vh + 24px)}
+#end>*{flex:none}
+#board{width:100%;max-width:360px;margin-top:28px}
+#place{font-weight:700;margin-bottom:12px;line-height:1.5}
+#board ol{list-style:none}
+#board li{display:flex;gap:12px;padding:9px 12px;border-bottom:1px solid rgba(147,162,193,.25);text-align:left}
+#board li span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#board li.me{background:rgba(123,224,251,.18);border-radius:8px}
 </style>
 </head>
 <body>
@@ -61,7 +70,10 @@ section.on{height:100%;display:flex;flex-direction:column;align-items:center;jus
  <section id="start">
   <h1>Alfillion</h1>
   <p class="sub">One question. One answer. Two minutes.<br>The rarer your answer, the deeper you score.</p>
-  <button id="go">Dive</button>
+  <form id="enter" autocomplete="off">
+   <input id="who" aria-label="Your name" placeholder="Your name" maxlength="20">
+   <button id="go">Dive</button>
+  </form>
  </section>
  <section id="play">
   <div id="clock" role="timer">2:00</div>
@@ -76,11 +88,29 @@ section.on{height:100%;display:flex;flex-direction:column;align-items:center;jus
  <section id="end">
   <div id="score">0</div>
   <div id="unit">points</div>
+  <div id="board" hidden><p id="place" aria-live="polite"></p><ol id="rows"></ol></div>
  </section>
 </main>
 <script>
 const T={"1gs4g71vhan":10,"1y2ye94qmii":10,"4bwr0r2z5v":10,"16oyuqua4cr":10,"44acl9joy2":10,"vz5z9sleiz":10,"n95v0w1800":10,"b87ftt8yo5":10,"2aolmtkg866":10,"1490p6gszay":10,"26qgmoap5dc":10,"bdmm88k9sx":10,"yzi7av67g4":10,"inivc2jlct":10,"16qj7v8fgky":10,"fipjgjcj3b":10,"v7bdwt7pnp":10,"227mpi6vjwd":10,"9oadsh4pdr":10,"3bbeqxt63w":10,"yfjutwtyvl":10,"248i2ffdd90":10,"1ukzql1jcwy":10,"y0e7jf6m0s":10,"10qsbkjcm0q":10,"7mmodljcae":10,"hijwusqfvk":10,"2e12abp2qfi":10,"810ikp368u":10,"t978vaszbm":10,"2eaz40krmpv":10,"feuwo4gpq4":10,"67cfwgo4q1":10,"cy5k45gt8h":10,"b40qefz3bk":10,"2a1el00t27c":10,"1rgg8vbz6u":10,"1xr56buoixi":10,"hlt2zytlkk":10,"2an49iy4hd2":15,"9w61nymiwy":15,"1pwsugrnked":15,"118m5vj1hk1":15,"3lcyq7cmsb":15,"14xle7va763":15,"izr92eebfj":15,"yo495b4awm":15,"235tvvueszl":15,"260hxmkv49x":15,"2ccey9695kd":15,"1pajjdshaca":15,"y6zh07lzmg":15,"28272tejofk":15,"1wsqhb9ix7y":15,"187tnlq0sbq":15,"1n5ub1j15zz":15,"92k3isyazy":15,"2a26hjohj3p":15,"1uggkwvob7d":15,"1v3l9polfnn":15,"2w53zjygdl":15,"1zqv5i912cv":15,"2esd3dgrcrq":15,"20ennw4k02b":15,"ypgmcuthj5":15,"21dd3hca6j":15,"2a2xvre5sze":15,"yredws24z6":15,"1i8gzxo34o4":15,"20b4l7lddzw":15,"2cfd36rpbrz":15,"11k4ca6c6kn":15,"hkzljruwo3":30,"1hilfp0yc99":30,"dl659aopgw":30,"1tt3iu7qgre":30,"1zshdc94zg0":30,"lpvfwuhhmc":30,"148gqe4vj0c":30,"1m9q0ek15qa":30,"zw9cyspwua":30,"2b9jvg2aemx":30,"vqkcoj9ehu":30,"1d9c8n4xj33":30,"1n6qvr2e8ts":30,"17mcv8evexk":30,"23omj3fbgqk":30,"1szabiige38":30,"zq4yslzdbw":30,"28pl98spaj8":30,"18c0x5b3rpq":30,"24g6dfjc5xy":30,"7g05ezw0n8":30,"24tkozuu8fb":30,"zp9p6hr34b":30,"1wuq7i82bzn":30,"1vhbzhq7ugl":30,"103mbq99yra":30,"3ibvyfxtyp":30,"1ywlv3qxcwl":30,"1uq17nzjuc5":30,"1rsn76xf96d":30,"edo7ex42ol":30,"tmtmleuhtf":30,"1l3gkgd5tdz":30,"1ncxfyoqf0s":30,"1aeiriu74r4":30,"1d4cejkydut":30,"107gbp90eoj":30,"2cnf5l40jc0":30,"z70v3aynbi":30,"1s4isooavl8":30,"1t0j49ieuy":30,"1ujvgwy3jcp":30,"1qegbyrcs4s":30,"ups4odz9mt":30,"18xedy8rrgg":30,"e2fjrl9p0x":30,"ifucacbyxu":30,"1v633d6efg4":30,"2ez8rbq8wyo":30,"1ygzbvgncux":30,"sznee4599o":30,"297g0qsezkx":30,"26bkkutwi0r":30,"1zeg3yopk7q":30,"1ig6hhgc9h3":30,"12dmol0w7ul":30,"1eja556crfl":30,"1u30ta5u8j8":30,"dpi1hgztpg":30,"1tjzckbrrg":30,"1dyd8ywxjp3":30,"1hssljw2nqw":30,"10kndxkys0y":30,"15xp3xx6ujc":30,"1oc5aw31g90":30,"jqxz61aln0":30,"1jw26h5k0cs":30,"1tbx7ym1vrs":30,"j0gnr47z5r":30,"6zwxr3bqp5":30,"ye5r71hxkr":30,"2508awcnqv5":30,"2cw1hp4m0fn":30,"1r8ltm4c482":30,"1mthtujz7b7":30,"1bvlbrgt9sp":30,"25pvs6i2ksf":30,"23leexli9ch":30,"11yhlpj5jtu":30,"1brckkdbzdv":30,"1m7lgonclar":30,"2dz7co9dnbz":30,"608ai19vy2":30,"24szuu8ldmp":30,"xemigsfuw2":30,"ld41v36rbk":30,"1id9nhaqbwo":30,"1g0t2jsm6u0":30,"1fk61qectlt":30,"hpnc8g9diw":30,"1lg19arknje":30,"25j76xo972d":30,"1xroqqwf26x":30,"p20ty240z6":30,"izhcz5rc1m":30,"3amxniqp4o":30,"cs3oqtohen":30,"s8twybf58k":30,"12f9eeimtkm":30,"17ikdosmdw0":30,"13wry3936ml":30,"184hotbqute":30,"1td1xoi9xcg":30,"i27vcks8bq":30,"i4w5xypip3":30,"1au5y2rnori":30,"z9vf8d3zkk":30,"3nba26nh2y":30,"kdqlqw1jor":30,"2ktgjpmwzx":30,"olprp5z3sz":30,"flsbcl91sg":30,"1zwe3okxgox":30,"24bl3vlb1ek":30,"1o7r8opgvdm":30,"2380y8m1q87":30,"108guj2a0pp":30,"12wtbnu68g6":30,"h9q0zqde2x":30,"iuku2cttna":30,"1ek0adz214b":30,"1gkqlm3lm38":30,"1gz45qbkrrp":30,"4c9ri3rgw5":30,"h5uscv5wee":30,"208ewgpoj6m":30,"2acoao0eqvi":30,"20qgno8t0zx":30,"1nin56fwl0j":30,"11sar6jv9ov":30,"fdan1wucyu":30,"269v1hwjhyf":30,"egf0xcqcra":30,"e3tfi9p6cf":30,"8gdckoij43":30,"1bzh80ohg6y":30,"15w5u511t1o":30,"22gf734erk9":30,"2e6igpo39sl":30,"1mpxc5usfwq":30,"i79dfj1bng":30,"1to8df7e5rx":30,"1eft32f2fyq":30,"1y6y3he3o0w":30,"21wa67ev56v":30,"1taejszd95x":30,"1f07nog4brz":60,"3fqay7seve":60,"zswor1lkn8":60,"2po5ekp00c":60,"v4xp5oip0l":60,"s06jfkrw51":60,"24bqgmxawrv":60,"1p9gllg6j2d":60,"1lcdydbv5lu":60,"1cs9ihpvqu8":60,"21a2uwy731o":60,"rzy41t33vc":60,"1h8k8k6fl7d":60,"11wlgxzoi7h":60,"1d5guvf1twt":60,"17y1hfz7zqt":60,"292s5n1emtk":60,"d7k4twh5bb":60,"pv9km393tv":60,"wvrn6757sy":60,"kqbch7mc9x":60,"rl3i3l9b3y":60,"1pg7ydrhwdd":60,"20ybyjerqb1":60,"29yx4woufx0":60,"1l2epiwpu0t":60,"ijp7fhxbbd":60,"lajq4wxz0p":60,"j6ip5pszmj":60,"l7p50ex7ea":60,"10p9p9vqt8c":60,"1ok8xr3gxsp":60,"ml06nqszv3":60,"iwhzt3626y":60,"1ry4e2j6zk7":60,"12ld5dehrdc":60,"nwfw3erzjp":60,"102mxn4ie5z":60,"1l7eh89ey21":60,"181jq5ije0j":60,"1es5aa1bopk":60,"1vn7py17y8n":60,"1c8ylpw6tn0":60,"1gfu8mgxpme":60,"8ay2y3n7du":60,"hox7z32b92":60,"6yvut995nn":60,"16exyx81171":60,"mkca6v99es":60,"2blxk4a8nz6":60,"2d9juvwkfri":60,"20yjoa7g2ls":60,"22l0rgy5dyg":60,"64yodqbdg8":60,"t2bz822baq":60,"1qs50vozhpv":60,"yvto9hfvdh":60,"2ayhoi1h9fd":60,"ck4k4ehhc7":60,"bdm5o3dgo":60,"acrmr2s97o":60,"len69asw25":60,"9g1916ibsv":60,"1wwtd1aks5f":60,"q82wh89jmy":60,"1byaww24c48":60,"12g5by5ploz":60,"g03s7d4013":60,"1t77fn5dpfx":60,"1fqsrefi3x9":60,"12iho07uq2r":60,"10phu98j01t":60,"jmd75vt0by":60,"hvb5y23g1v":60,"2a31s6e2sov":60,"eb2lrksg5u":60,"2i1xn11hvb":60,"3m9a1vokr9":60,"28hytrrtbcr":60,"106kr1oomnz":60,"17znuqfjerj":60,"1na4prj00us":60,"12vr3vpas27":60,"1fy5ijowymj":60,"1c47sjr21hc":60,"ljvly1pk3x":60,"26xflbppdik":60,"146tkb5z8r5":60,"2519jjjugb5":60,"97zl3vdwoa":60,"1kgx6r62o9k":60,"1uin6fy5gh3":60,"b6ypjm6zma":60,"1k76fl3x0uh":60,"8nz04xzoti":60,"27mzu3aqcsl":60,"1agp0wr7gs6":60,"4lfllr4ipj":60,"1gc5yijssgn":60,"1ox9f2b4tjo":60,"12psoxxfozj":60,"1wpdr6fzjad":60,"7po9pqyrew":60,"2fo6dx52gtb":60,"y1xtjxn6si":60,"1koq603uhw2":60,"1f2mwho9hz1":60,"mq0yo41ive":60,"unhky0lg2o":60,"2bf8bqednjb":60,"2drppgc4rf0":60,"1kbbg49sql5":60,"1pat9x46ffr":60,"lx4lmumitq":60,"2363trow5n3":60,"6e0rjxebrt":60,"1r6a8frumm7":60,"true0hgpa4":60,"14n67cpjsy6":60,"1yjhgcwj2v7":60,"1p0e8lnb06w":60,"26lfsvnaefs":60,"6k4lmo78n7":60,"k6uiu4y28m":60,"1ck5xjo9y7s":60,"14fl6z32zn9":60,"igkg35menk":60,"157t9msqwja":60,"2ao8xygfhls":60,"tdirqt2ket":60,"gpm1zillyg":60,"1nawzmn6gry":60,"218b2oy5yfm":60,"1dw7m16d8ys":60,"10er2bi0ib8":60,"tuld7d46s0":60,"22fddx3dox5":60,"1kllw3aqn7z":60,"el490iybqg":60,"20vdqfacegc":60,"18flrxgulet":60,"gnopztvstn":60,"7dptks6b2v":60,"1fit4jgsxts":60,"642i94wdgo":60,"2dujby1xhom":60,"1gw28w5xf73":60,"1ih1691szw":60,"16ajobuo6vp":60,"hx5mg7w9aa":60,"13nakdeq1fp":60,"a7s32zihef":60,"22xou7iyqja":60,"1ydqojc6coa":60,"931c6c1cfh":60,"2dnbbefka3v":60,"2dwl2wm11ve":60,"1ygfrlz5537":60,"6w897rwpdn":60,"28kqdgdy179":60,"1v6oa9z81yl":60,"2f55mbdrmk":60,"63w1ziopgo":60,"1ta58r74yzt":60,"1p6v80fdpbq":60,"12vamcyaaso":60,"1mx6fufuhjw":60,"21r68loh5no":60,"1sb1svpkr99":60,"1inpsyclx70":60,"1nq55n2c487":60,"8beeyetv1z":60,"vt0isa6b2n":60,"gn20ju571s":60,"28xt25pbogf":60,"2e3jb95vec0":60,"2ci1s3gsccc":60,"15fgiqkns9r":60,"m318avb7bf":85,"1mzvs9egtfr":85,"1m4ja05148x":85,"zijhr40wvs":85,"1oylnxaw8vp":85,"j5vxa19gn6":85,"2eguqo19do2":85,"1kj0yojp43e":85,"64ewhte1rb":85,"kcn45duftf":85,"c4vf81ou64":85,"vxt8odfz4o":85,"uwi1zuzf0v":85,"2cozikc1g10":85,"ckc5t1rdzj":85,"efg5n718e7":85,"1wx58epgsuy":85,"24sbl84ci5b":85,"2329bdzc9wm":85,"1cvat8ofiw0":85,"6gwvpjuoka":85,"skr9mq6udu":85,"1hgz67j914x":85,"n4zf625dxh":85,"1q16c5hy3jt":85,"27sbbd47f9n":85,"q2mahx163x":85,"24vghthaq7r":85,"wgz1s33grz":85,"1f8oc7etkgb":85,"q5a26wloiq":85,"1m0r7tw3sli":85,"1dljbcaubbx":85,"1iietns5ou6":85,"15vbm3w64uc":85,"1lre6vchhzq":85,"l4jhq69rwu":85,"ff7i53j80y":85,"21rnjcvjwah":85,"1abo3fvklow":85,"27ml08m4dz2":85,"23qkft4abp0":85,"11jt84cz20q":85,"1ds3twdm9o0":85,"12ptk4pmjmz":85,"rb968luoe9":85,"1a0ahxorzud":85,"56dhqeeshd":85,"15ct6pla1i8":85,"16f0lug4hyf":85,"1l8x7ki8ri9":85,"25fyq3adrsx":85,"66qg38x6h5":85,"162kyicnh9u":85,"25bi1a26ar5":85,"25iqllkmwqb":85,"rolo33dyh1":85,"4u6nms060k":85,"1lhnza5hbd7":85,"1j148rayj42":85,"29wt9ecpgzo":85,"2570otw9acz":85,"11oeif43e0f":85,"25wg5g948w7":85,"rm75qw551o":85,"1tenayoueqs":85,"1wtjeyqldr2":85,"41r9w4eem1":85,"1ajjh51ho1m":85,"hwhzxm40t5":85,"131q8k31w16":85,"24oa9ka9axm":85,"24q9lep8mra":85,"24y9h5q4dwn":85,"2380olvxdes":85,"20ns6y1fody":85,"8x6zv41k0i":85,"161n17oo8hx":85,"1zqkjt14wex":85,"25swus4jvg":85,"2fbph9n9x73":85,"1jfr9m52ccg":85,"1y9zyal9pdq":85,"1nm43mppqke":85,"1uzovevmfld":85,"1qqy18eevy9":85,"n3szzd28mu":85,"2e3dokar3nv":85,"8lvali2kzk":85,"1vft7fv3x0s":85,"7zdbcq9dg":85,"y4v685d1uc":85,"1u5tyju0o92":85,"783eygzz47":85,"1j4gcipsaog":85,"1zkz383qsxu":85,"nagwry3ylu":85,"8dd1co7su6":85,"1kxh7c9aiqe":85,"j4kopvvjj":85,"oyelkjzqud":85,"10olkgxakio":85,"2a8fsd66cxt":100,"1ebth87oiy5":100,"2goi9182r91":100,"1tarrup0j2i":100,"157gx7f6rfh":100,"141iyhg3it1":100,"1ycr1vn61zx":100,"ni1ecjpeba":100,"qk1xw3y9u3":100,"2b03nh1x40p":100,"1exu2f09vij":100,"dzjpyfn9cc":100,"1x4n1gpd4pm":100,"1zcsbtxljrt":100,"1k0unasnle4":100,"1wzs9xqwitz":100,"8bhrdet9dl":100,"azvjvtsze9":100,"5rrjcxieip":100,"r92fghfnww":100,"wdb0bl84m1":100,"2e33tvq1q9x":100,"1r3k9ot4t1":100,"4rggp5c0hx":100,"avyckns3r7":100,"1scutk3wtcy":100,"1lbt2t2krdk":100,"2fkxl1qc9yx":100,"8rakyk8isz":100,"d5d1idqhov":100,"1l7px9vvjz8":100,"deyj2bth73":100,"23akbke4byd":100,"gil710khbq":100,"1s3i33vlavj":100,"16eyhs5qbk4":100,"2bneoe0ltiv":100,"24znhk0rh49":100,"v3eo9k6f77":-1,"1zf3qa4i60l":-1,"zx2vsamq5t":-1,"1yv342w9gwi":-1,"wlt6iz19ab":-1,"1qugbwcvwbd":30,"mpf1i3phg9":-1,"1mq29pnbne5":-1,"o8k7yzmuo6":-1,"w5av4zk0zd":-1,"aqjwc57ga2":-1,"27f1wkkpbwk":-1,"2cgi39534xk":-1,"2btkr8v9ave":-1,"1cp983w9qez":-1,"182q02qgfke":-1,"6u5mqjksy5":-1,"2dssb7rreft":-1,"x2ybzcl4ly":-1,"b2cfcs4a3b":-1,"1jxa1qr0veq":-1,"12mgmq4g9h2":-1,"1phrj9ebm2i":-1,"h705stvvzt":-1,"tgmos2f2lk":-1};
-const LIMIT=120000, KEY="alfillion-v3";
+// paste your Google Apps Script web app link between the quotes
+const BOARD_URL="";
+const ME="alfillion-me";
+let me={};
+try{me=JSON.parse(localStorage.getItem(ME))||{}}catch(e){}
+async function leaderboard(score){
+  if(!BOARD_URL||!me.name) return;
+  $("board").hidden=false; $("place").textContent="Loading leaderboard..."; $("rows").textContent="";
+  try{
+    const res=await fetch(BOARD_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({id:me.id,name:me.name,score})});
+    const d=await res.json(); if(!d.top) throw 0;
+    $("place").textContent=`You're #${d.rank} of ${d.total}`;
+    for(const r of d.top){const li=document.createElement("li"); if(r.me) li.className="me";
+      for(const t of [r.rank,r.name,r.score]){const el=document.createElement("span");el.textContent=t;li.appendChild(el)}
+      li.lastChild.style.color=COL[r.score]; $("rows").appendChild(li)}
+  }catch(e){$("place").textContent="Couldn't load the leaderboard. Refresh to try again."}
+}
+const LIMIT=120000, KEY="alfillion-v4";
 const COL={0:"#5a6785",10:"#93a2c1",15:"#f59a4a",30:"#7be0fb",60:"#ec5f59",85:"#987cf7",100:"#f8d377"};
 const $=id=>document.getElementById(id);
 let mem={};
@@ -198,7 +228,7 @@ function dive(points,word){
 }
 const show=id=>document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===id));
 function finish(points,animate){
-  clearInterval(timer); save({done:true,points}); show("end");
+  clearInterval(timer); save({done:true,points}); show("end"); leaderboard(points);
   const el=$("score"); el.style.color=COL[points];
   if(!animate||!points){el.textContent=points;return}
   const t0=performance.now();
@@ -215,7 +245,15 @@ function run(start){
   };
   clearInterval(timer); timer=setInterval(tick,100); tick();
 }
-$("go").onclick=()=>{const st=load();if(st.done)return finish(st.points,false);const start=st.start||Date.now();save({start});run(start)};
+$("who").value=me.name||"";
+$("enter").onsubmit=e=>{
+  e.preventDefault();
+  const name=$("who").value.trim(); if(!name) return $("who").focus();
+  me={id:me.id||Math.random().toString(36).slice(2,14),name};
+  try{localStorage.setItem(ME,JSON.stringify(me))}catch(e){}
+  const st=load(); if(st.done) return finish(st.points,false);
+  const start=st.start||Date.now(); save({start}); run(start);
+};
 $("form").onsubmit=e=>{
   e.preventDefault();
   const st=load(); if(st.done) return finish(st.points,false);
