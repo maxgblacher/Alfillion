@@ -56,8 +56,9 @@ section.on{height:100%;display:flex;flex-direction:column;align-items:center;jus
 #board{width:100%;max-width:360px;margin-top:28px}
 #place{font-weight:700;margin-bottom:12px;line-height:1.5}
 #board ol{list-style:none}
-#board li{display:flex;gap:12px;padding:9px 12px;border-bottom:1px solid rgba(147,162,193,.25);text-align:left}
+#board li{display:flex;flex-wrap:wrap;gap:4px 12px;padding:9px 12px;border-bottom:1px solid rgba(147,162,193,.25);text-align:left}
 #board li span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#board li span.split{flex-basis:100%;font-size:.78rem;color:var(--muted);white-space:normal}
 #board li.me{background:rgba(123,224,251,.18);border-radius:8px}
 </style>
 </head>
@@ -102,16 +103,18 @@ const BOARD_URL="https://script.google.com/macros/s/AKfycbxws8WxSwTsD1AGIdmc6rfD
 const ME="alfillion-me";
 let me={};
 try{me=JSON.parse(localStorage.getItem(ME))||{}}catch(e){}
-async function leaderboard(score,ms){
+async function leaderboard(){
   if(!BOARD_URL||!me.name) return;
   $("board").hidden=false; $("place").textContent="Loading leaderboard..."; $("rows").textContent="";
   try{
-    const res=await fetch(BOARD_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({id:me.id,name:me.name,score,ms})});
+    const res=await fetch(BOARD_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({id:me.id,name:me.name,parts:answers()})});
     const d=await res.json(); if(!d.top) throw 0;
     $("place").textContent=`You're #${d.rank} of ${d.total}`;
     for(const r of d.top){const li=document.createElement("li"); if(r.me) li.className="me";
       for(const t of [r.rank,r.name,(r.ms/1000).toFixed(1)+"s",r.score]){const el=document.createElement("span");el.textContent=t;li.appendChild(el)}
-      li.lastChild.style.color="var(--cyan)"; $("rows").appendChild(li)}
+      li.lastChild.style.color="var(--cyan)";
+      const split=document.createElement("span"); split.className="split";
+      split.textContent=r.parts.map((q,i)=>`Q${i+1}: ${q.points} (${(q.ms/1000).toFixed(1)}s)`).join(" · "); li.appendChild(split); $("rows").appendChild(li)}
   }catch(e){$("place").textContent="Couldn't load the leaderboard. Refresh to try again."}
 }
 const LIMIT=120000, KEY="alfillion-v6";
@@ -240,9 +243,9 @@ function result(animate){
   const points=done?a.reduce((n,x)=>n+x.points,0):a[a.length-1].points;
   const el=$("score"); el.style.color=done?"var(--cyan)":COL[points];
   $("unit").textContent=done?"total points":"points";
-  $("parts").textContent=done?a.map(x=>x.points).join(" + "):"";
+  $("parts").textContent=done?a.map((x,i)=>`Q${i+1}: ${x.points}`).join(" · "):"";
   $("next").hidden=done; $("board").hidden=true;
-  if(done) leaderboard(points,a.reduce((n,x)=>n+x.ms,0));
+  if(done) leaderboard();
   if(!animate||!points){el.textContent=points;return}
   const t0=performance.now();
   (function step(t){const p=Math.max(0,Math.min(1,(t-t0)/900));el.textContent=Math.round(points*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(step)})(t0);
